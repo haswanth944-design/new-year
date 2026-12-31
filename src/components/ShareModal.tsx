@@ -100,8 +100,8 @@ export function ShareModal({
           className="text-lg leading-relaxed text-[#E7D8B6]"
           style={{ fontFamily: 'var(--font-editorial)' }}
         >
-          Anyone who opens this link will experience the golden 2027 fireworks celebration personalized for{' '}
-          <span className="font-semibold text-[#FFF1B8]">{name}</span>.
+          When your friends open this link and enter their own name, their celebration greeting will arrive signed{' '}
+          <span className="font-semibold text-[#FFF1B8]">&ldquo;by {name}&rdquo;</span>.
         </p>
 
         <div className="mt-5">

@@ -27,21 +27,23 @@ type ExperiencePhase = 'intro' | 'transitioning' | 'celebration';
 const WISH_PARAGRAPH =
   'May this New Year bring you unlimited happiness, extraordinary success, beautiful memories and endless opportunities. May all your dreams come true!';
 
-function getInitialNameFromUrl(): string {
-  if (typeof window === 'undefined') return '';
+function getInitialParamsFromUrl(): { name: string; from: string } {
+  if (typeof window === 'undefined') return { name: '', from: '' };
   const params = new URLSearchParams(window.location.search);
-  const raw = params.get('name')?.trim() ?? '';
-  return raw.slice(0, 48);
+  const name = (params.get('name')?.trim() ?? '').slice(0, 48);
+  const from = (params.get('from')?.trim() ?? '').slice(0, 48);
+  return { name, from };
 }
 
 export function App() {
-  const initialSharedName = useMemo(() => getInitialNameFromUrl(), []);
+  const initialParams = useMemo(() => getInitialParamsFromUrl(), []);
 
   const [phase, setPhase] = useState<ExperiencePhase>(
-    initialSharedName ? 'celebration' : 'intro'
+    initialParams.name ? 'celebration' : 'intro'
   );
-  const [nameInput, setNameInput] = useState(initialSharedName);
-  const [celebrationName, setCelebrationName] = useState(initialSharedName);
+  const [nameInput, setNameInput] = useState(initialParams.name);
+  const [celebrationName, setCelebrationName] = useState(initialParams.name);
+  const senderName = initialParams.from;
   const [inputError, setInputError] = useState('');
   const [musicOn, setMusicOn] = useState(false);
   const [sfxOn, setSfxOn] = useState(false);
@@ -84,7 +86,7 @@ export function App() {
     );
     engineRef.current = controller;
 
-    if (initialSharedName) {
+    if (initialParams.name) {
       controller.setCelebrationMode(true);
       setTimeout(() => {
         controller.launchSalvo(4);
@@ -96,7 +98,7 @@ export function App() {
       engineRef.current = null;
       celebrationAudio.dispose();
     };
-  }, [initialSharedName]);
+  }, [initialParams.name]);
 
   // Smooth GSAP entrance for intro stage
   useEffect(() => {
@@ -231,14 +233,14 @@ export function App() {
     const url = new URL(window.location.href);
     url.search = '';
     if (celebrationName) {
-      url.searchParams.set('name', celebrationName);
+      url.searchParams.set('from', celebrationName);
     }
     return url.toString();
   }, [celebrationName]);
 
   const formattedGreetingText = useMemo(() => {
-    const display = celebrationName || 'Friend';
-    return `HAPPY NEW YEAR 2027\n\nDear ${display}!\n\n${WISH_PARAGRAPH}\n\nExperience your personalized 3D golden fireworks wish: ${shareUrl}`;
+    const sender = celebrationName || 'Friend';
+    return `HAPPY NEW YEAR 2027\n\n${WISH_PARAGRAPH}\n\n— by ${sender}\n\nOpen to enter your name & see your golden 3D fireworks wish: ${shareUrl}`;
   }, [celebrationName, shareUrl]);
 
   const toggleMusic = useCallback(() => {
@@ -296,10 +298,13 @@ export function App() {
     setCelebrationName(cleaned);
     setPhase('transitioning');
 
-    // Sync query param without reload so bookmarking/copying preserves personalization
+    // Keep sender (?from=) in URL if present so refresh preserves "by [sender]"
     try {
       const nextUrl = new URL(window.location.href);
       nextUrl.searchParams.set('name', cleaned);
+      if (senderName) {
+        nextUrl.searchParams.set('from', senderName);
+      }
       window.history.replaceState({}, '', nextUrl.toString());
     } catch {
       // Ignore history restriction in sandboxed frames
@@ -346,8 +351,8 @@ export function App() {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: `Happy New Year 2027 — ${celebrationName}`,
-          text: `Dear ${celebrationName}! ${WISH_PARAGRAPH}`,
+          title: `Happy New Year 2027 — by ${celebrationName}`,
+          text: `${WISH_PARAGRAPH}\n\n— by ${celebrationName}\n\nOpen to enter your name:`,
           url: shareUrl,
         });
         return;
@@ -363,10 +368,16 @@ export function App() {
     setShareOpen(false);
     setInputError('');
     setDockCollapsed(false);
+    setNameInput('');
     engineRef.current?.setCelebrationMode(false);
     try {
       const nextUrl = new URL(window.location.href);
       nextUrl.searchParams.delete('name');
+      if (senderName) {
+        nextUrl.searchParams.set('from', senderName);
+      } else {
+        nextUrl.searchParams.delete('from');
+      }
       window.history.replaceState({}, '', nextUrl.toString());
     } catch {
       // Ignore sandbox history restriction
@@ -509,6 +520,16 @@ export function App() {
               Make This New Year Magical
             </p>
 
+            {senderName && (
+              <p
+                data-intro-anim
+                className="mt-2.5 text-sm font-medium tracking-[0.16em] text-[#F3D27A] uppercase sm:text-base"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Shared by {senderName}
+              </p>
+            )}
+
             <form
               ref={inputGroupRef}
               data-intro-anim
@@ -639,6 +660,21 @@ export function App() {
               >
                 &ldquo;{WISH_PARAGRAPH}&rdquo;
               </p>
+
+              {senderName && (
+                <p
+                  className="mt-4 text-lg font-semibold italic tracking-[0.06em] text-[#F5D274] sm:text-xl"
+                  style={{ fontFamily: 'var(--font-editorial)' }}
+                >
+                  &mdash; by{' '}
+                  <span
+                    className="font-bold not-italic tracking-[0.09em] text-[#FFF3C4]"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    {senderName}
+                  </span>
+                </p>
+              )}
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button
