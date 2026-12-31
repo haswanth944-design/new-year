@@ -1,0 +1,6 @@
+{
+  "name": "Happy New Year 2027",
+  "description": "A luxury black and gold 3D Happy New Year 2027 wishing experience with real-time Three.js golden fireworks, metallic 3D typography, personalized greetings, and procedural celebration audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
